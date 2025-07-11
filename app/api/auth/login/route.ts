@@ -3,11 +3,16 @@ import { type NextRequest, NextResponse } from "next/server"
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json()
+    const { email, password, role } = await request.json()
 
     // Validate input
-    if (!email || !password) {
-      return NextResponse.json({ message: "Email and password are required" }, { status: 400 })
+    if (!email || !password || !role) {
+      return NextResponse.json({ message: "Email, password, and role are required" }, { status: 400 })
+    }
+
+    // Validate role
+    if (!["admin", "writer"].includes(role)) {
+      return NextResponse.json({ message: "Invalid role specified" }, { status: 400 })
     }
 
     // Call the PHP API to verify credentials
@@ -25,21 +30,28 @@ export async function POST(request: NextRequest) {
 
     const users = await response.json()
 
-    // Find user with matching email and password
-    const user = users.find((user: any) => user.email === email && user.password === password)
+    // Find user with matching email, password, and role
+    const user = users.find((user: any) => user.email === email && user.password === password && user.role === role)
 
     if (!user) {
-      return NextResponse.json({ message: "Invalid email or password" }, { status: 401 })
+      return NextResponse.json(
+        {
+          message: `Invalid credentials or you don't have ${role} access`,
+        },
+        { status: 401 },
+      )
     }
 
-    // Create a session by setting a cookie
-    // In a production app, you should use a more secure method with encryption
-    const oneDay = 24 * 60 * 60 * 1000
+    // Create a session with timestamps for activity tracking
+    const now = Date.now()
     const userSession = {
       id: user.id,
       name: user.name,
       email: user.email,
+      role: user.role,
       isLoggedIn: true,
+      createdAt: now,
+      lastActivity: now,
     }
 
     const cookieStore = await cookies()
@@ -49,7 +61,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       path: "/",
       secure: process.env.NODE_ENV === "production",
-      maxAge: oneDay,
+      maxAge: 3600, // 1 hour in seconds
       sameSite: "lax",
     })
 
@@ -60,6 +72,7 @@ export async function POST(request: NextRequest) {
           id: user.id,
           name: user.name,
           email: user.email,
+          role: user.role,
         },
       },
       { status: 200 },

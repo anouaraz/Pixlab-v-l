@@ -52,16 +52,7 @@ export default function ProductPageContent3({ product }: ProductPageContent3Prop
         animate={{ x: scrollY > 100 ? 0 : -100 }}
         transition={{ duration: 0.3 }}
       >
-        {/* <Link href="/Nos-PhotoBooths">
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full bg-slate-900/80 backdrop-blur-sm border-slate-800 text-white"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Retour
-          </Button>
-        </Link> */}
+        {/* Navigation can be added here if needed */}
       </motion.div>
 
       {/* Hero Section */}
@@ -70,7 +61,7 @@ export default function ProductPageContent3({ product }: ProductPageContent3Prop
       {/* Product Features */}
       <ProductFeatures2 product={product} />
 
-      {/* Process Steps */}
+      {/* Process Steps - NOT MODIFIED as requested */}
       <ProcessSteps2 />
 
       {/* Gallery */}
@@ -81,4 +72,3 @@ export default function ProductPageContent3({ product }: ProductPageContent3Prop
     </div>
   )
 }
-

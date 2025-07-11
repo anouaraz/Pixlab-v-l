@@ -52,7 +52,7 @@ function getYouTubeVideoId(url = ""): string {
   return match && match[2].length === 11 ? match[2] : "dQw4w9WgXcQ" // Default video ID
 }
 
-export default function HeroSection({ product }: HeroSectionProps) {
+export default function HeroSection2({ product }: HeroSectionProps) {
   const [isPopupOpen, setIsPopupOpen] = useState(false)
   const [isFavorite, setIsFavorite] = useState(false)
   const videoUrl = product.videoUrl || "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
@@ -106,6 +106,14 @@ export default function HeroSection({ product }: HeroSectionProps) {
     }
   }
 
+  // Scroll to booking section
+  const scrollToBooking = () => {
+    const bookingSection = document.getElementById("booking-section")
+    if (bookingSection) {
+      bookingSection.scrollIntoView({ behavior: "smooth" })
+    }
+  }
+
   return (
     <section className="relative min-h-screen bg-black overflow-hidden">
       {/* Orange glow effects */}
@@ -131,10 +139,10 @@ export default function HeroSection({ product }: HeroSectionProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <span className="text-white">MIROIR</span>
+            <span className="text-white">{product.name.split(" ").slice(0, -1).join(" ")}</span>
             <span className="relative ml-2 sm:ml-4">
               <span className="text-orange-500 inline-block relative">
-                MAGIQUE
+                {product.name.split(" ").slice(-1)[0] || "MAGIQUE"}
                 <span className="absolute inset-0 text-orange-500 blur-[8px] opacity-70"></span>
               </span>
             </span>
@@ -157,6 +165,7 @@ export default function HeroSection({ product }: HeroSectionProps) {
           >
             <Button
               size="lg"
+              onClick={scrollToBooking}
               className="bg-orange-600 hover:bg-orange-700 text-white px-6 sm:px-8 rounded-full group relative overflow-hidden w-full"
             >
               <span className="absolute inset-0 w-full h-full bg-orange-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl"></span>

@@ -1,38 +1,48 @@
+"use client"
+
 import { Suspense } from "react"
 import Link from "next/link"
-import ListPost from "@/components/Admin/ListPosts"
+import { Plus } from "lucide-react"
+import ListPost from "@/components/Admin/ListPost"
 
 export default function PostsPage() {
   return (
-    <div className="space-y-6 p-6">
-      {/* Gradient header */}
-      <div className="relative overflow-hidden rounded-xl p-6">
-        <div className="absolute inset-0 bg-gradient-to-r from-pink-600/20 to-purple-800/20 blur-3xl pointer-events-none" />
-        <div className="relative">
-          <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-white to-pink-400 bg-clip-text text-transparent mb-2">
-            SelfieBox Posts
-          </h1>
-          <p className="text-pink-300 text-lg">Create, Read, Update and Delete Them</p>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900/20 to-pink-900/20">
+      {/* Background overlay */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-900/20 via-gray-900 to-black"></div>
+
+      {/* Header */}
+      <div className="relative z-10 px-6 py-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+            {/* Title */}
+            <div>
+              <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-white via-pink-200 to-purple-300 bg-clip-text text-transparent mb-2">
+                Publications SelfieBox
+              </h1>
+              <p className="text-gray-400 text-lg">Gérez votre contenu facilement</p>
+            </div>
+
+            {/* Create Button */}
+            <Link
+              href="/admin/posts/create"
+              className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-pink-500 to-purple-600 rounded-xl font-semibold text-white hover:shadow-lg hover:shadow-pink-500/25 transition-all duration-300 transform hover:scale-105 whitespace-nowrap"
+            >
+              <Plus className="w-5 h-5" />
+              Créer une publication
+            </Link>
+          </div>
         </div>
       </div>
 
-      <div className="flex justify-end mb-6">
-        <Link
-          href="/admin/posts/create"
-          className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-700 rounded-full font-medium text-white hover:shadow-lg hover:shadow-pink-500/30 transition-all duration-300 flex items-center gap-2"
-        >
-          <span className="text-xl">+</span> Add New Post
-        </Link>
-      </div>
-
-      <div className="rounded-xl overflow-hidden border border-pink-500/20 bg-black/40 backdrop-blur-sm shadow-xl shadow-pink-900/10">
+      {/* Posts List */}
+      <div className="relative z-10">
         <Suspense
           fallback={
-            <div className="flex justify-center items-center h-40">
-              <div className="animate-pulse flex space-x-2">
-                <div className="h-3 w-3 bg-pink-400 rounded-full"></div>
-                <div className="h-3 w-3 bg-pink-400 rounded-full"></div>
-                <div className="h-3 w-3 bg-pink-400 rounded-full"></div>
+            <div className="flex justify-center items-center h-96">
+              <div className="text-center">
+                <div className="w-8 h-8 border-4 border-pink-400/30 border-t-pink-400 rounded-full animate-spin mx-auto mb-4"></div>
+                <span className="text-pink-300 font-medium">Chargement des publications...</span>
               </div>
             </div>
           }

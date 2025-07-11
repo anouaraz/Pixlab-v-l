@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils"
 import Hero from "./Hero/Hero"
 import Section1 from "./Section1/Section1"
 import Section2 from "./Section2/Section2"
-import Reviews from "./Reviews/Reviews"
 import EvenementSection from "./EvenementSection/page"
 import Partners from "./Partners/page"
 import LatestPosts from "./LatestPosts/LatestPosts"
@@ -66,7 +65,6 @@ const Home = () => {
       <PhotoboothsSection />
       <ContactForm2 />
       <Section2 />
-      <Reviews />
       <EvenementSection />
       <Partners />
       <LatestPosts />

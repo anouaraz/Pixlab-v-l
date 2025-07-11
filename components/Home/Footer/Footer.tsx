@@ -65,11 +65,21 @@ export default function Footer() {
   }, [submitStatus])
 
   return (
-    <footer className="bg-black text-white pt-16 pb-8 relative">
-      <div className="absolute top-0 left-0 w-full h-[1px] bg-white/10"></div>
-      <div className="absolute top-0 left-0 right-0 mx-auto w-[30%] h-[2px] bg-orange-500"></div>
-      <div className="w-[90%] mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 relative z-[60]">
+    <footer className="bg-gradient-to-b from-black to-black text-white pt-16 pb-8 relative overflow-hidden">
+      {/* Background elements matching gallery page */}
+      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')] opacity-50" />
+
+      {/* Gradient orbs - matching gallery page */}
+      <div className="absolute top-0 right-0 w-[250px] sm:w-[350px] md:w-[500px] h-[250px] sm:h-[350px] md:h-[500px] rounded-full bg-orange-500/15 blur-[100px]" />
+      <div className="absolute bottom-0 left-0 w-[250px] sm:w-[350px] md:w-[500px] h-[250px] sm:h-[350px] md:h-[500px] rounded-full bg-amber-500/10 blur-[100px]" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] sm:w-[600px] md:w-[800px] h-[400px] sm:h-[600px] md:h-[800px] rounded-full bg-orange-500/5 blur-[120px]" />
+
+      {/* Top border elements */}
+      <div className="absolute top-0 left-0 w-full h-[1px] bg-white/10 z-10"></div>
+      <div className="absolute top-0 left-0 right-0 mx-auto w-[30%] h-[2px] bg-orange-500 z-10"></div>
+
+      <div className="w-[90%] mx-auto px-4 relative z-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           {/* Column 1 - Logo and Contact */}
           <div className="space-y-6 text-center md:text-left">
             <div className="flex flex-col items-center md:items-start">
@@ -127,6 +137,7 @@ export default function Footer() {
                   <span className="relative z-10 text-white">Contactez Nous</span>
                 </motion.p>
               </Link>
+            
             </div>
           </div>
 
@@ -165,7 +176,7 @@ export default function Footer() {
           </div>
 
           {/* Column 4 - Quote Form */}
-          <div className="lg:col-span-2 relative z-[60]">
+          <div className="lg:col-span-2 relative">
             <h3 className="text-xl font-semibold mb-6 text-center">
               Obtenez un devis instantané et vérifiez la disponibilité
             </h3>

@@ -3,7 +3,7 @@ import { useRef } from "react"
 import { motion, useInView } from "framer-motion"
 import { Camera, Paintbrush, ImageDown, Share2, Printer, Download } from "lucide-react"
 
-export default function ProcessSteps() {
+export default function ProcessSteps2() {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, amount: 0.2 })
 

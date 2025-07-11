@@ -1,375 +1,917 @@
 "use client"
 
-import { useState, useRef, type ChangeEvent, type FormEvent } from "react"
+import type React from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
 import axios from "axios"
-import NextLink from "next/link"
-import { ArrowLeft, Upload } from "lucide-react"
-import { useEditor, EditorContent } from "@tiptap/react"
-import StarterKit from "@tiptap/starter-kit"
-import Heading from "@tiptap/extension-heading"
-import Image from "@tiptap/extension-image"
-import TipTapLink from "@tiptap/extension-link"
-import TextAlign from "@tiptap/extension-text-align"
-import Underline from "@tiptap/extension-underline"
+import {
+  ArrowLeft,
+  Upload,
+  X,
+  Tag,
+  Save,
+  Eye,
+  ImageIcon,
+  FileText,
+  Hash,
+  Globe,
+  CheckCircle,
+  AlertCircle,
+  Sparkles,
+  LinkIcon,
+  Camera,
+  Link2Icon as LinkIcon2,
+  Loader2,
+} from "lucide-react"
 
-// Define the interface for our form inputs
-interface FormInputs {
+interface FormData {
+  main_image: string
   title: string
-  excerpt: string
   content: string
-  img: string
-  date: string
+  meta_description: string
+  images_attachment: string
   tags: string
-  url: string
-  [key: string]: string // Index signature to allow dynamic property access
+  slug: string
+  author: string
 }
 
-const MenuBar = ({ editor }: { editor: any }) => {
-  if (!editor) {
-    return null
-  }
-
-  return (
-    <div className="border-b border-pink-500/30 p-2 flex flex-wrap gap-1 bg-black/70">
-      <button
-        onClick={() => editor.chain().focus().toggleBold().run()}
-        className={`p-2 rounded ${editor.isActive("bold") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Bold
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleItalic().run()}
-        className={`p-2 rounded ${editor.isActive("italic") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Italic
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleUnderline().run()}
-        className={`p-2 rounded ${editor.isActive("underline") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Underline
-      </button>
-      <button
-        onClick={() => editor.chain().focus().setParagraph().run()}
-        className={`p-2 rounded ${editor.isActive("paragraph") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Paragraph
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-        className={`p-2 rounded ${editor.isActive("heading", { level: 2 }) ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        H2
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-        className={`p-2 rounded ${editor.isActive("heading", { level: 3 }) ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        H3
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
-        className={`p-2 rounded ${editor.isActive("bulletList") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Bullet List
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        className={`p-2 rounded ${editor.isActive("orderedList") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Ordered List
-      </button>
-      <button
-        onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        className={`p-2 rounded ${editor.isActive("blockquote") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Blockquote
-      </button>
-      <button
-        onClick={() => editor.chain().focus().setTextAlign("left").run()}
-        className={`p-2 rounded ${editor.isActive({ textAlign: "left" }) ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Left
-      </button>
-      <button
-        onClick={() => editor.chain().focus().setTextAlign("center").run()}
-        className={`p-2 rounded ${editor.isActive({ textAlign: "center" }) ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Center
-      </button>
-      <button
-        onClick={() => editor.chain().focus().setTextAlign("right").run()}
-        className={`p-2 rounded ${editor.isActive({ textAlign: "right" }) ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Right
-      </button>
-      <button
-        onClick={() => {
-          const url = window.prompt("Enter the URL")
-          if (url) {
-            editor.chain().focus().setLink({ href: url }).run()
-          }
-        }}
-        className={`p-2 rounded ${editor.isActive("link") ? "bg-pink-900/50 text-pink-300" : "bg-black/30 text-gray-300 hover:bg-pink-900/30"}`}
-      >
-        Link
-      </button>
-      <button
-        onClick={() => {
-          const url = window.prompt("Enter the image URL")
-          if (url) {
-            editor.chain().focus().setImage({ src: url }).run()
-          }
-        }}
-        className="p-2 rounded bg-black/30 text-gray-300 hover:bg-pink-900/30"
-      >
-        Image
-      </button>
-    </div>
-  )
+interface CloudinaryResponse {
+  secure_url: string
+  public_id: string
+  [key: string]: any
 }
 
-const CreatePost = () => {
-  const [inputs, setInputs] = useState<FormInputs>({
+export default function CreatePostPage() {
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
+  const [currentUser, setCurrentUser] = useState<{ name: string } | null>(null)
+  const [formData, setFormData] = useState<FormData>({
+    main_image: "",
     title: "",
-    excerpt: "",
     content: "",
-    img: "",
-    date: new Date().toISOString().split("T")[0], // Default to today's date
+    meta_description: "",
+    images_attachment: "",
     tags: "",
-    url: "",
+    slug: "",
+    author: "",
   })
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [previewImage, setPreviewImage] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [attachmentUrls, setAttachmentUrls] = useState<string[]>([])
+  const [newAttachmentUrl, setNewAttachmentUrl] = useState("")
+  const [tagsList, setTagsList] = useState<string[]>([])
+  const [newTag, setNewTag] = useState("")
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [activeSection, setActiveSection] = useState("basic")
 
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Heading.configure({
-        levels: [1, 2, 3, 4, 5, 6],
-      }),
-      Image,
-      TipTapLink,
-      TextAlign.configure({
-        types: ["heading", "paragraph"],
-      }),
-      Underline,
-    ],
-    content: "",
-    onUpdate: ({ editor }) => {
-      setInputs((values) => ({ ...values, content: editor.getHTML() }))
-    },
-  })
+  // New states for image upload functionality
+  const [mainImageMode, setMainImageMode] = useState<"url" | "upload">("url")
+  const [attachmentMode, setAttachmentMode] = useState<"url" | "upload">("url")
+  const [uploadingMainImage, setUploadingMainImage] = useState(false)
+  const [uploadingAttachment, setUploadingAttachment] = useState(false)
 
-  // Handle text input changes
-  const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const name = event.target.name
-    const value = event.target.value
-    setInputs((values) => ({ ...values, [name]: value }))
-  }
+  const mainImageFileRef = useRef<HTMLInputElement>(null)
+  const attachmentFileRef = useRef<HTMLInputElement>(null)
 
-  // Handle image upload (this is just storing the URL, not actual file upload)
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0]) {
-      const file = event.target.files[0]
-      const imageUrl = URL.createObjectURL(file)
-      setPreviewImage(imageUrl)
+  // Fetch current user information
+  const fetchCurrentUser = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/session")
+      if (response.ok) {
+        const data = await response.json()
+        if (data.user) {
+          setCurrentUser(data.user)
+          setFormData((prev) => ({ ...prev, author: data.user.name }))
+          console.log("Current user set:", data.user.name) // Add this for debugging
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch current user:", error)
+    }
+  }, [])
 
-      // In a real implementation, you would upload the file to a server and get a URL back
-      // For now, we'll just use a placeholder URL
-      setInputs((values) => ({ ...values, img: imageUrl }))
+  useEffect(() => {
+    fetchCurrentUser()
+  }, [fetchCurrentUser])
 
-      // In production, you would do something like:
-      // const formData = new FormData()
-      // formData.append('file', file)
-      // axios.post('your-upload-endpoint', formData).then(response => {
-      //   setInputs(values => ({ ...values, img: response.data.url }))
-      // })
+  // Cloudinary upload function
+  const uploadToCloudinary = async (file: File): Promise<string> => {
+    const formData = new FormData()
+    formData.append("file", file)
+    formData.append("upload_preset", "blog_images") // Replace with your Cloudinary upload preset
+
+    try {
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/dyoi6yu3r/image/upload`, // Replace with your cloud name
+        {
+          method: "POST",
+          body: formData,
+        },
+      )
+
+      if (!response.ok) {
+        throw new Error("Upload failed")
+      }
+
+      const data: CloudinaryResponse = await response.json()
+      return data.secure_url
+    } catch (error) {
+      console.error("Cloudinary upload error:", error)
+      throw new Error("Failed to upload image")
     }
   }
 
-  // Handle form submission
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setIsSubmitting(true)
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }))
 
-    axios
-      .post("http://localhost/devproject/nexjsphpmysql/api2/", inputs)
-      .then((response) => {
-        console.log(response)
-        window.location.href = "/admin/posts"
+    // Auto-generate slug from title
+    if (name === "title" && !formData.slug) {
+      const autoSlug = value
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+
+      setFormData((prev) => ({
+        ...prev,
+        slug: autoSlug,
+      }))
+    }
+  }
+
+  // Handle main image file upload
+  const handleMainImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      setMessage({ type: "error", text: "Veuillez sélectionner un fichier image valide" })
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage({ type: "error", text: "La taille du fichier ne doit pas dépasser 5MB" })
+      return
+    }
+
+    setUploadingMainImage(true)
+    try {
+      const imageUrl = await uploadToCloudinary(file)
+      setFormData((prev) => ({ ...prev, main_image: imageUrl }))
+      setMessage({ type: "success", text: "Image principale uploadée avec succès!" })
+    } catch (error) {
+      setMessage({ type: "error", text: "Erreur lors de l'upload de l'image principale" })
+    } finally {
+      setUploadingMainImage(false)
+    }
+  }
+
+  // Handle attachment file upload
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      setMessage({ type: "error", text: "Veuillez sélectionner un fichier image valide" })
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage({ type: "error", text: "La taille du fichier ne doit pas dépasser 5MB" })
+      return
+    }
+
+    setUploadingAttachment(true)
+    try {
+      const imageUrl = await uploadToCloudinary(file)
+      setAttachmentUrls((prev) => [...prev, imageUrl])
+      setMessage({ type: "success", text: "Image ajoutée à la galerie avec succès!" })
+      // Reset file input
+      if (attachmentFileRef.current) {
+        attachmentFileRef.current.value = ""
+      }
+    } catch (error) {
+      setMessage({ type: "error", text: "Erreur lors de l'upload de l'image" })
+    } finally {
+      setUploadingAttachment(false)
+    }
+  }
+
+  const addAttachmentUrl = () => {
+    if (newAttachmentUrl.trim()) {
+      setAttachmentUrls((prev) => [...prev, newAttachmentUrl.trim()])
+      setNewAttachmentUrl("")
+    }
+  }
+
+  const removeAttachmentUrl = (index: number) => {
+    setAttachmentUrls((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const addTag = () => {
+    if (newTag.trim() && !tagsList.includes(newTag.trim().toLowerCase())) {
+      setTagsList((prev) => [...prev, newTag.trim().toLowerCase()])
+      setNewTag("")
+    }
+  }
+
+  const removeTag = (index: number) => {
+    setTagsList((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setMessage(null)
+
+    try {
+      const submitData = {
+        ...formData,
+        images_attachment: attachmentUrls.join(","),
+        tags: tagsList.join(","),
+        author: currentUser?.name || "PixLab", // This should use the logged-in user's name
+      }
+
+      console.log("Submitting data:", submitData) // Add this for debugging
+
+      const response = await axios.post("http://localhost/devproject/nexjsphpmysql/api2/", submitData, {
+        headers: {
+          "Content-Type": "application/json",
+        },
       })
-      .catch((error) => {
-        console.error("Error adding post:", error)
-        setIsSubmitting(false)
-      })
+
+      if (response.data.status === 1) {
+        setMessage({ type: "success", text: "Publication créée avec succès!" })
+        setTimeout(() => {
+          router.push("/admin/posts")
+        }, 2000)
+      } else {
+        setMessage({ type: "error", text: response.data.message || "Échec de la création de la publication" })
+      }
+    } catch (error) {
+      console.error("Error creating post:", error)
+      setMessage({ type: "error", text: "Une erreur s'est produite lors de la création" })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const sections = [
+    { id: "basic", label: "Informations de base", icon: FileText },
+    { id: "seo", label: "SEO & Meta", icon: Globe },
+    { id: "media", label: "Médias", icon: ImageIcon },
+    { id: "tags", label: "Tags & Catégories", icon: Hash },
+  ]
+
+  const completionPercentage = () => {
+    let completed = 0
+    const total = 5
+
+    if (formData.title.trim()) completed++
+    if (formData.content.trim()) completed++
+    if (formData.slug.trim()) completed++
+    if (formData.meta_description.trim()) completed++
+    if (tagsList.length > 0) completed++
+
+    return Math.round((completed / total) * 100)
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-pink-600/20 to-purple-800/20 blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900/20 to-pink-900/20">
+      {/* Background overlay */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-900/20 via-gray-900 to-black"></div>
 
-        <div className="relative px-6 py-20 max-w-7xl mx-auto">
-          <NextLink
-            href="/admin/posts"
-            className="inline-flex items-center text-pink-400 hover:text-pink-300 mb-6 transition-colors"
+      {/* Creative background elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 right-1/4 w-64 h-64 bg-pink-500/5 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-1/3 left-1/3 w-64 h-64 bg-purple-500/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
+
+        {/* Floating sparkles */}
+        {[...Array(8)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${i * 0.5}s`,
+            }}
           >
-            <ArrowLeft size={16} className="mr-2" /> Back to posts
-          </NextLink>
+            <Sparkles className="w-4 h-4 text-pink-400/30 animate-pulse" />
+          </div>
+        ))}
+      </div>
 
-          <div className="max-w-4xl mx-auto">
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-pink-400 bg-clip-text text-transparent mb-6">
-              Create New Post
-            </h1>
-
-            <div className="rounded-xl overflow-hidden border border-pink-500/20 bg-black/40 backdrop-blur-sm shadow-xl shadow-pink-900/10 p-6">
-              <form onSubmit={handleSubmit}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                  {/* Title */}
-                  <div className="col-span-2">
-                    <label htmlFor="title" className="block text-sm font-medium text-pink-300 mb-2">
-                      Title
-                    </label>
-                    <input
-                      type="text"
-                      name="title"
-                      id="title"
-                      className="w-full px-4 py-3 bg-black/50 border border-pink-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/50 text-white"
-                      placeholder="Enter post title..."
-                      onChange={handleChange}
-                      value={inputs.title}
-                      required
-                    />
-                  </div>
-
-                  {/* URL Slug */}
-                  <div>
-                    <label htmlFor="url" className="block text-sm font-medium text-pink-300 mb-2">
-                      URL Slug
-                    </label>
-                    <input
-                      type="text"
-                      name="url"
-                      id="url"
-                      className="w-full px-4 py-3 bg-black/50 border border-pink-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/50 text-white"
-                      placeholder="post-url-slug"
-                      onChange={handleChange}
-                      value={inputs.url}
-                    />
-                  </div>
-
-                  {/* Date */}
-                  <div>
-                    <label htmlFor="date" className="block text-sm font-medium text-pink-300 mb-2">
-                      Publication Date
-                    </label>
-                    <input
-                      type="date"
-                      name="date"
-                      id="date"
-                      className="w-full px-4 py-3 bg-black/50 border border-pink-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/50 text-white"
-                      onChange={handleChange}
-                      value={inputs.date}
-                      required
-                    />
-                  </div>
-
-                  {/* Tags */}
-                  <div className="col-span-2">
-                    <label htmlFor="tags" className="block text-sm font-medium text-pink-300 mb-2">
-                      Tags (comma separated)
-                    </label>
-                    <input
-                      type="text"
-                      name="tags"
-                      id="tags"
-                      className="w-full px-4 py-3 bg-black/50 border border-pink-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/50 text-white"
-                      placeholder="tag1, tag2, tag3"
-                      onChange={handleChange}
-                      value={inputs.tags}
-                    />
-                  </div>
-
-                  {/* Excerpt */}
-                  <div className="col-span-2">
-                    <label htmlFor="excerpt" className="block text-sm font-medium text-pink-300 mb-2">
-                      Excerpt
-                    </label>
-                    <textarea
-                      name="excerpt"
-                      id="excerpt"
-                      rows={3}
-                      className="w-full px-4 py-3 bg-black/50 border border-pink-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/50 text-white"
-                      placeholder="Brief summary of the post..."
-                      onChange={handleChange}
-                      value={inputs.excerpt}
-                      required
-                    />
-                  </div>
-
-                  {/* Featured Image */}
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium text-pink-300 mb-2">Featured Image</label>
-                    <div className="flex items-center space-x-4">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="px-4 py-2 bg-pink-900/50 hover:bg-pink-800/50 text-pink-300 rounded-lg transition-colors flex items-center"
-                      >
-                        <Upload size={16} className="mr-2" /> Upload Image
-                      </button>
-                      <input
-                        type="file"
-                        ref={fileInputRef}
-                        onChange={handleImageChange}
-                        accept="image/*"
-                        className="hidden"
-                      />
-                      <input
-                        type="text"
-                        name="img"
-                        placeholder="Or enter image URL..."
-                        className="flex-1 px-4 py-2 bg-black/50 border border-pink-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/50 text-white"
-                        onChange={handleChange}
-                        value={inputs.img}
-                      />
+      {/* Content */}
+      <div className="relative z-10">
+        {/* Header */}
+        <div className="sticky top-0 z-20 backdrop-blur-xl bg-gray-900/80 border-b border-pink-500/20">
+          <div className="max-w-7xl mx-auto px-6 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/admin/posts"
+                  className="p-2 bg-pink-950/50 hover:bg-pink-900 text-pink-300 rounded-lg transition-all duration-200 hover:scale-105"
+                >
+                  <ArrowLeft size={20} />
+                </Link>
+                <div>
+                  <h1 className="text-2xl font-bold bg-gradient-to-r from-white to-pink-400 bg-clip-text text-transparent">
+                    Créer une nouvelle publication
+                  </h1>
+                  <div className="flex items-center gap-3 mt-1">
+                    <p className="text-gray-400 text-sm">Progression: {completionPercentage()}%</p>
+                    <div className="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-pink-500 to-purple-500 transition-all duration-300"
+                        style={{ width: `${completionPercentage()}%` }}
+                      ></div>
                     </div>
-                    {previewImage && (
-                      <div className="mt-4 relative w-40 h-40 rounded-md overflow-hidden border border-pink-500/30">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={previewImage || "/placeholder.svg"}
-                          alt="Preview"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Content - Rich Text Editor */}
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium text-pink-300 mb-2">Content</label>
-                    <div className="bg-black/50 border border-pink-500/30 rounded-lg overflow-hidden">
-                      <MenuBar editor={editor} />
-                      <EditorContent
-                        editor={editor}
-                        className="prose prose-invert max-w-none p-4 min-h-[300px] focus:outline-none"
-                      />
-                    </div>
+                    {currentUser && <p className="text-pink-300 text-sm">Auteur: {currentUser.name}</p>}
                   </div>
                 </div>
+              </div>
 
-                <div className="flex justify-end mt-6">
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-700 rounded-lg font-medium text-white hover:shadow-lg hover:shadow-pink-500/30 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              <div className="flex items-center gap-3">
+                {formData.slug && (
+                  <Link
+                    href={`/blog/${formData.slug}`}
+                    target="_blank"
+                    className="flex items-center gap-2 px-4 py-2 bg-blue-700/50 hover:bg-blue-600/50 text-blue-300 rounded-lg transition-colors"
                   >
-                    {isSubmitting ? "Creating Post..." : "Create Post"}
-                  </button>
+                    <Eye size={16} />
+                    Aperçu
+                  </Link>
+                )}
+                <button
+                  type="submit"
+                  form="create-form"
+                  disabled={isLoading || !formData.title.trim() || !formData.content.trim() || !formData.slug.trim()}
+                  className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-pink-500 to-pink-700 rounded-lg font-medium text-white hover:shadow-lg hover:shadow-pink-500/25 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                      Création...
+                    </>
+                  ) : (
+                    <>
+                      <Save size={16} />
+                      Publier
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* Sidebar Navigation */}
+            <div className="lg:col-span-1">
+              <div className="sticky top-24">
+                <div className="bg-gradient-to-br from-gray-900/80 to-purple-950/40 backdrop-blur-sm rounded-xl border border-pink-500/20 p-4">
+                  <h3 className="text-lg font-semibold text-white mb-4">Sections</h3>
+                  <nav className="space-y-2">
+                    {sections.map((section) => {
+                      const Icon = section.icon
+                      return (
+                        <button
+                          key={section.id}
+                          onClick={() => setActiveSection(section.id)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                            activeSection === section.id
+                              ? "bg-pink-500/20 text-pink-300 border border-pink-500/30"
+                              : "text-gray-400 hover:text-white hover:bg-gray-800/50"
+                          }`}
+                        >
+                          <Icon size={18} />
+                          <span className="text-sm font-medium">{section.label}</span>
+                        </button>
+                      )
+                    })}
+                  </nav>
+
+                  {/* URL Preview */}
+                  {formData.slug && (
+                    <div className="mt-6 pt-4 border-t border-gray-700">
+                      <h4 className="text-sm font-medium text-gray-400 mb-2">URL de la publication</h4>
+                      <div className="p-3 bg-gray-800/50 rounded-lg border border-gray-600/30">
+                        <div className="flex items-center gap-2 text-xs">
+                          <LinkIcon className="w-3 h-3 text-blue-400" />
+                          <span className="text-gray-400">selfieBox.com/blog/</span>
+                          <span className="text-blue-400 font-medium">{formData.slug}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick Tips */}
+                  <div className="mt-6 pt-4 border-t border-gray-700">
+                    <h4 className="text-sm font-medium text-gray-400 mb-3">Conseils</h4>
+                    <div className="space-y-2 text-xs text-gray-500">
+                      <p>• Utilisez un titre accrocheur</p>
+                      <p>• Créez un slug unique et descriptif</p>
+                      <p>• Ajoutez une description meta</p>
+                      <p>• Incluez des tags pertinents</p>
+                      <p>• Optimisez vos images</p>
+                    </div>
+                  </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Main Form */}
+            <div className="lg:col-span-3">
+              <form id="create-form" onSubmit={handleSubmit} className="space-y-6">
+                {/* Message */}
+                {message && (
+                  <div
+                    className={`p-4 rounded-xl border flex items-center gap-3 ${
+                      message.type === "success"
+                        ? "bg-green-950/50 border-green-500/30 text-green-300"
+                        : "bg-red-950/50 border-red-500/30 text-red-300"
+                    }`}
+                  >
+                    {message.type === "success" ? <CheckCircle size={20} /> : <AlertCircle size={20} />}
+                    <span>{message.text}</span>
+                  </div>
+                )}
+
+                {/* Basic Information */}
+                {activeSection === "basic" && (
+                  <div className="bg-gradient-to-br from-gray-900/80 to-purple-950/40 backdrop-blur-sm rounded-xl border border-pink-500/20 p-6">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="p-2 bg-pink-500/20 rounded-lg">
+                        <FileText className="w-5 h-5 text-pink-400" />
+                      </div>
+                      <h2 className="text-xl font-semibold text-white">Informations de base</h2>
+                    </div>
+
+                    <div className="space-y-6">
+                      {/* Title */}
+                      <div>
+                        <label htmlFor="title" className="block text-pink-300 font-medium mb-2">
+                          Titre de la publication *
+                        </label>
+                        <input
+                          type="text"
+                          id="title"
+                          name="title"
+                          value={formData.title}
+                          onChange={handleInputChange}
+                          required
+                          className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 transition-all"
+                          placeholder="Entrez un titre accrocheur pour votre publication"
+                        />
+                        <p className="text-xs text-gray-400 mt-1">{formData.title.length}/100 caractères recommandés</p>
+                      </div>
+
+                      {/* Slug */}
+                      <div>
+                        <label htmlFor="slug" className="block text-pink-300 font-medium mb-2">
+                          Slug de l'URL *
+                          <span className="text-sm text-pink-400 font-normal ml-2">
+                            (Utilisé pour l'URL: /blog/votre-slug)
+                          </span>
+                        </label>
+                        <input
+                          type="text"
+                          id="slug"
+                          name="slug"
+                          value={formData.slug}
+                          onChange={handleInputChange}
+                          required
+                          pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                          className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 transition-all"
+                          placeholder="mon-super-article"
+                        />
+                        <div className="flex justify-between items-center mt-1">
+                          <p className="text-xs text-gray-400">
+                            Utilisez uniquement des lettres minuscules, chiffres et tirets
+                          </p>
+                          {formData.slug && <span className="text-xs text-blue-400">/blog/{formData.slug}</span>}
+                        </div>
+                      </div>
+
+                      {/* Content */}
+                      <div>
+                        <label htmlFor="content" className="block text-pink-300 font-medium mb-2">
+                          Contenu de la publication *
+                        </label>
+                        <textarea
+                          id="content"
+                          name="content"
+                          value={formData.content}
+                          onChange={handleInputChange}
+                          required
+                          rows={12}
+                          className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 resize-vertical transition-all"
+                          placeholder="Rédigez le contenu de votre publication ici..."
+                        />
+                        <p className="text-xs text-gray-400 mt-1">
+                          {formData.content.split(" ").filter((word) => word.length > 0).length} mots
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* SEO Section */}
+                {activeSection === "seo" && (
+                  <div className="bg-gradient-to-br from-gray-900/80 to-purple-950/40 backdrop-blur-sm rounded-xl border border-pink-500/20 p-6">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="p-2 bg-blue-500/20 rounded-lg">
+                        <Globe className="w-5 h-5 text-blue-400" />
+                      </div>
+                      <h2 className="text-xl font-semibold text-white">SEO & Métadonnées</h2>
+                    </div>
+
+                    <div className="space-y-6">
+                      {/* Meta Description */}
+                      <div>
+                        <label htmlFor="meta_description" className="block text-pink-300 font-medium mb-2">
+                          Description Meta
+                          <span className="text-sm text-pink-400 font-normal ml-2">
+                            (Recommandé: 150-160 caractères)
+                          </span>
+                        </label>
+                        <textarea
+                          id="meta_description"
+                          name="meta_description"
+                          value={formData.meta_description}
+                          onChange={handleInputChange}
+                          rows={3}
+                          maxLength={160}
+                          className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 resize-vertical transition-all"
+                          placeholder="Description qui apparaîtra dans les résultats de recherche et sur les réseaux sociaux"
+                        />
+                        <div className="flex justify-between items-center mt-1">
+                          <p className="text-xs text-gray-400">
+                            Optimisé pour les moteurs de recherche et réseaux sociaux
+                          </p>
+                          <span
+                            className={`text-xs ${formData.meta_description.length > 160 ? "text-red-400" : "text-green-400"}`}
+                          >
+                            {formData.meta_description.length}/160
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* SEO Preview */}
+                      <div className="bg-gray-800/30 rounded-lg p-4 border border-gray-600/30">
+                        <h4 className="text-sm font-medium text-gray-300 mb-3">
+                          Aperçu dans les résultats de recherche
+                        </h4>
+                        <div className="space-y-1">
+                          <div className="text-blue-400 text-sm hover:underline cursor-pointer">
+                            {formData.title || "Titre de votre publication"}
+                          </div>
+                          <div className="text-green-600 text-xs">
+                            https://selfieBox.com/blog/{formData.slug || "votre-slug"}
+                          </div>
+                          <div className="text-gray-400 text-sm">
+                            {formData.meta_description ||
+                              "Description meta de votre publication qui apparaîtra dans les résultats de recherche..."}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Media Section */}
+                {activeSection === "media" && (
+                  <div className="bg-gradient-to-br from-gray-900/80 to-purple-950/40 backdrop-blur-sm rounded-xl border border-pink-500/20 p-6">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="p-2 bg-purple-500/20 rounded-lg">
+                        <ImageIcon className="w-5 h-5 text-purple-400" />
+                      </div>
+                      <h2 className="text-xl font-semibold text-white">Médias & Images</h2>
+                    </div>
+
+                    <div className="space-y-8">
+                      {/* Main Image */}
+                      <div>
+                        <label className="block text-pink-300 font-medium mb-4">Image principale</label>
+
+                        {/* Mode Toggle for Main Image */}
+                        <div className="flex gap-2 mb-4">
+                          <button
+                            type="button"
+                            onClick={() => setMainImageMode("url")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                              mainImageMode === "url"
+                                ? "bg-pink-500/20 text-pink-300 border border-pink-500/30"
+                                : "bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-600/50"
+                            }`}
+                          >
+                            <LinkIcon2 size={16} />
+                            URL
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMainImageMode("upload")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                              mainImageMode === "upload"
+                                ? "bg-pink-500/20 text-pink-300 border border-pink-500/30"
+                                : "bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-600/50"
+                            }`}
+                          >
+                            <Camera size={16} />
+                            Upload
+                          </button>
+                        </div>
+
+                        {/* Main Image Input */}
+                        {mainImageMode === "url" ? (
+                          <input
+                            type="url"
+                            id="main_image"
+                            name="main_image"
+                            value={formData.main_image}
+                            onChange={handleInputChange}
+                            className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 transition-all"
+                            placeholder="https://example.com/image.jpg"
+                          />
+                        ) : (
+                          <div>
+                            <input
+                              type="file"
+                              ref={mainImageFileRef}
+                              onChange={handleMainImageUpload}
+                              accept="image/*"
+                              className="hidden"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => mainImageFileRef.current?.click()}
+                              disabled={uploadingMainImage}
+                              className="w-full flex items-center justify-center gap-3 px-4 py-6 bg-gray-800/50 border-2 border-dashed border-gray-600/50 rounded-lg text-gray-400 hover:text-white hover:border-pink-400/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {uploadingMainImage ? (
+                                <>
+                                  <Loader2 className="w-5 h-5 animate-spin" />
+                                  Upload en cours...
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-5 h-5" />
+                                  Cliquez pour sélectionner une image principale
+                                  <span className="text-xs">(Max 5MB)</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Main Image Preview */}
+                        {formData.main_image && (
+                          <div className="mt-4 relative group">
+                            <img
+                              src={formData.main_image || "/placeholder.svg"}
+                              alt="Aperçu de l'image principale"
+                              className="w-full max-w-md h-48 object-cover rounded-lg border border-pink-500/20"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none"
+                              }}
+                            />
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                              <span className="text-white text-sm">Image principale</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setFormData((prev) => ({ ...prev, main_image: "" }))}
+                              className="absolute top-2 right-2 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Image Attachments */}
+                      <div>
+                        <label className="block text-pink-300 font-medium mb-4">Galerie d'images</label>
+
+                        {/* Mode Toggle for Attachments */}
+                        <div className="flex gap-2 mb-4">
+                          <button
+                            type="button"
+                            onClick={() => setAttachmentMode("url")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                              attachmentMode === "url"
+                                ? "bg-pink-500/20 text-pink-300 border border-pink-500/30"
+                                : "bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-600/50"
+                            }`}
+                          >
+                            <LinkIcon2 size={16} />
+                            URL
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAttachmentMode("upload")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                              attachmentMode === "upload"
+                                ? "bg-pink-500/20 text-pink-300 border border-pink-500/30"
+                                : "bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-600/50"
+                            }`}
+                          >
+                            <Camera size={16} />
+                            Upload
+                          </button>
+                        </div>
+
+                        {/* Attachment Input */}
+                        <div className="space-y-4">
+                          {attachmentMode === "url" ? (
+                            <div className="flex gap-2">
+                              <input
+                                type="url"
+                                value={newAttachmentUrl}
+                                onChange={(e) => setNewAttachmentUrl(e.target.value)}
+                                className="flex-1 px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 transition-all"
+                                placeholder="URL de l'image à ajouter"
+                              />
+                              <button
+                                type="button"
+                                onClick={addAttachmentUrl}
+                                className="px-6 py-3 bg-pink-600 hover:bg-pink-700 text-white rounded-lg transition-colors flex items-center gap-2 font-medium"
+                              >
+                                <Upload size={18} />
+                                Ajouter
+                              </button>
+                            </div>
+                          ) : (
+                            <div>
+                              <input
+                                type="file"
+                                ref={attachmentFileRef}
+                                onChange={handleAttachmentUpload}
+                                accept="image/*"
+                                className="hidden"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => attachmentFileRef.current?.click()}
+                                disabled={uploadingAttachment}
+                                className="w-full flex items-center justify-center gap-3 px-4 py-6 bg-gray-800/50 border-2 border-dashed border-gray-600/50 rounded-lg text-gray-400 hover:text-white hover:border-pink-400/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {uploadingAttachment ? (
+                                  <>
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    Upload en cours...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="w-5 h-5" />
+                                    Cliquez pour ajouter une image à la galerie
+                                    <span className="text-xs">(Max 5MB)</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Attachments Gallery */}
+                          {attachmentUrls.length > 0 && (
+                            <div>
+                              <p className="text-sm text-pink-300 mb-3">
+                                Images de la galerie ({attachmentUrls.length}):
+                              </p>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                {attachmentUrls.map((url, index) => (
+                                  <div key={index} className="relative group">
+                                    <img
+                                      src={url || "/placeholder.svg"}
+                                      alt={`Image ${index + 1}`}
+                                      className="w-full h-32 object-cover rounded-lg border border-pink-500/20"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none"
+                                      }}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => removeAttachmentUrl(index)}
+                                      className="absolute top-2 right-2 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all"
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                                      <span className="text-white text-xs text-center px-2">
+                                        {url.length > 30 ? `${url.substring(0, 30)}...` : url}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tags Section */}
+                {activeSection === "tags" && (
+                  <div className="bg-gradient-to-br from-gray-900/80 to-purple-950/40 backdrop-blur-sm rounded-xl border border-pink-500/20 p-6">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="p-2 bg-yellow-500/20 rounded-lg">
+                        <Hash className="w-5 h-5 text-yellow-400" />
+                      </div>
+                      <h2 className="text-xl font-semibold text-white">Tags & Catégories</h2>
+                    </div>
+
+                    <div className="space-y-6">
+                      {/* Tags Input */}
+                      <div>
+                        <label className="block text-pink-300 font-medium mb-2">Tags de la publication</label>
+                        <div className="space-y-4">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={newTag}
+                              onChange={(e) => setNewTag(e.target.value)}
+                              onKeyPress={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault()
+                                  addTag()
+                                }
+                              }}
+                              className="flex-1 px-4 py-3 bg-gray-800/50 border border-gray-600/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 transition-all"
+                              placeholder="Ajouter un tag (ex: selfie, mode, lifestyle)"
+                            />
+                            <button
+                              type="button"
+                              onClick={addTag}
+                              className="px-6 py-3 bg-pink-600 hover:bg-pink-700 text-white rounded-lg transition-colors flex items-center gap-2 font-medium"
+                            >
+                              <Tag size={18} />
+                              Ajouter
+                            </button>
+                          </div>
+
+                          {tagsList.length > 0 && (
+                            <div>
+                              <p className="text-sm text-pink-300 mb-3">Tags actifs ({tagsList.length}):</p>
+                              <div className="flex flex-wrap gap-2">
+                                {tagsList.map((tag, index) => (
+                                  <div
+                                    key={index}
+                                    className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-blue-950/50 to-purple-950/50 rounded-full border border-blue-500/20 group hover:border-blue-400/40 transition-all"
+                                  >
+                                    <Hash size={12} className="text-blue-400" />
+                                    <span className="text-sm text-blue-300">{tag}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeTag(index)}
+                                      className="p-1 text-red-400 hover:text-red-300 transition-colors opacity-0 group-hover:opacity-100"
+                                    >
+                                      <X size={12} />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Popular Tags Suggestions */}
+                          <div>
+                            <p className="text-sm text-gray-400 mb-2">Tags populaires:</p>
+                            <div className="flex flex-wrap gap-2">
+                              {["selfie", "mode", "lifestyle", "beauté", "photo", "tendance"].map((suggestedTag) => (
+                                <button
+                                  key={suggestedTag}
+                                  type="button"
+                                  onClick={() => {
+                                    if (!tagsList.includes(suggestedTag)) {
+                                      setTagsList((prev) => [...prev, suggestedTag])
+                                    }
+                                  }}
+                                  className="px-3 py-1 bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 hover:text-white rounded-full text-xs transition-all border border-gray-600/30 hover:border-gray-500/50"
+                                  disabled={tagsList.includes(suggestedTag)}
+                                >
+                                  #{suggestedTag}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </form>
             </div>
           </div>
@@ -378,5 +920,3 @@ const CreatePost = () => {
     </div>
   )
 }
-
-export default CreatePost

@@ -14,11 +14,11 @@ interface PhotoBooth {
   galleryImages: string[]
 }
 
-interface ProductFeaturesProps {
+interface ProductFeatures2Props {
   product: PhotoBooth
 }
 
-export default function ProductFeatures({ product }: ProductFeaturesProps) {
+export default function ProductFeatures2({ product }: ProductFeatures2Props) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, amount: 0.2 })
 

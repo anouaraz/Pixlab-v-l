@@ -85,6 +85,19 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
     }))
   }
 
+  // Show message if no products available
+  if (photoBooths.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-black to-black flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-white mb-4">Galerie Immersive</h1>
+          <p className="text-gray-400 mb-8">Aucun produit disponible pour le moment.</p>
+          <div className="w-16 h-16 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-black to-black relative overflow-hidden">
       {/* Background elements */}
@@ -143,14 +156,14 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
         </motion.div>
 
         {/* Product selector - scrollable on mobile */}
-        <div className="flex overflow-x-auto pb-3 mb-8 sm:mb-12 relative z-20 px-2 -mx-2 sm:flex-wrap sm:justify-center">
-          {photoBooths.map((product) => (
+      <div className="flex overflow-x-auto pb-3 mb-8 sm:mb-12 relative z-20 px-2 -mx-2 sm:flex-wrap sm:justify-center overflow-visible">
+            {photoBooths.map((product) => (
             <motion.button
               key={product.id}
               onClick={() => setSelectedProduct(product)}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className={`px-4 py-2 font-medium text-sm sm:text-base transition duration-300 relative rounded-full mx-1 flex-shrink-0 ${
+              className={`px-4 py-2 pr-8 font-medium text-sm sm:text-base transition duration-300 relative rounded-full mx-1 flex-shrink-0 flex items-center overflow-visible ${
                 selectedProduct?.id === product.id
                   ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-orange-500/20"
                   : "text-white/70 hover:text-white hover:bg-white/10"
@@ -158,16 +171,27 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
             >
               {product.name}
               {selectedProduct?.id === product.id && (
-                <motion.div layoutId="sparkle" className="absolute -top-1 -right-1">
-                  <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-amber-300" />
+                <motion.div
+                  layoutId="sparkle"
+                  className="absolute -top-1 -right-1 z-10 pointer-events-none"
+                  style={{ transform: "translate(2px, -2px)" }}
+                >
+                  <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-amber-300 drop-shadow-sm" />
                 </motion.div>
               )}
             </motion.button>
           ))}
         </div>
 
+        {/* Show message if selected product has no gallery images */}
+        {selectedProduct && selectedProduct.galleryImages.length === 0 && (
+          <div className="text-center py-16">
+            <p className="text-gray-400 text-lg">Aucune image de galerie disponible pour {selectedProduct.name}</p>
+          </div>
+        )}
+
         {/* Grid View */}
-        {selectedProduct && viewMode === "grid" && (
+        {selectedProduct && selectedProduct.galleryImages.length > 0 && viewMode === "grid" && (
           <div className=" md:w-[90%] mx-auto grid gap-3 sm:gap-4 md:gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 relative z-10">
             {selectedProduct.galleryImages.map((image, index) => (
               <motion.div
@@ -200,7 +224,7 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
                   </div>
 
                   <Image
-                    src={image || "/placeholder.svg"}
+                    src={image || "/placeholder.svg?height=400&width=400"}
                     alt={`${selectedProduct.name} - Image ${index + 1}`}
                     fill
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
@@ -232,7 +256,7 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
         )}
 
         {/* Masonry View */}
-        {selectedProduct && viewMode === "masonry" && (
+        {selectedProduct && selectedProduct.galleryImages.length > 0 && viewMode === "masonry" && (
           <div className="columns-1 xs:columns-2 sm:columns-2 md:columns-3 lg:columns-4 gap-3 sm:gap-4 relative z-10">
             {selectedProduct.galleryImages.map((image, index) => (
               <motion.div
@@ -248,7 +272,7 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
                     ${index % 3 === 0 ? "aspect-[3/4]" : index % 3 === 1 ? "aspect-square" : "aspect-[4/3]"}`}
                 >
                   <Image
-                    src={image || "/placeholder.svg"}
+                    src={image || "/placeholder.svg?height=400&width=400"}
                     alt={`${selectedProduct.name} - Image ${index + 1}`}
                     fill
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -318,7 +342,7 @@ export default function GalleryPage({ photoBooths }: GalleryPageProps) {
               {/* Image container with max-height constraint */}
               <div className="relative max-w-6xl w-full max-h-[80vh] sm:max-h-[90vh] flex items-center justify-center">
                 <Image
-                  src={expandedImage || "/placeholder.svg"}
+                  src={expandedImage || "/placeholder.svg?height=800&width=1200"}
                   alt="Vue agrandie"
                   width={1200}
                   height={800}

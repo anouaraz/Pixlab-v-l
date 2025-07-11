@@ -136,7 +136,7 @@ const Hero = () => {
               }}
             />
             <Link
-              href="/Nos-PhotoBooths"
+              href="/nos-bornes"
               className="relative flex items-center justify-between bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl px-5 sm:px-6 py-3 sm:py-4 overflow-hidden shadow-lg w-full sm:w-auto sm:min-w-[220px] md:min-w-[300px]"
             >
               <div className="absolute inset-0 w-full h-full">

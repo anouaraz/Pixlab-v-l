@@ -20,7 +20,7 @@ interface Product {
     softwareFeatures: string
     additionalFeatures: string
   }
-  galleryImages?: string[] // Make this property optional
+  galleryImages?: string[]
 }
 
 interface VideoPageContentProps {
@@ -80,6 +80,11 @@ function Gallery({ images = [] }: GalleryProps) {
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [selectedImage, currentIndex, images])
 
+  // Don't render gallery if no images
+  if (!images || images.length === 0) {
+    return null
+  }
+
   return (
     <div className="mt-8">
       {/* Photobooth-style header */}
@@ -117,6 +122,9 @@ function Gallery({ images = [] }: GalleryProps) {
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
+                  onError={(e) => {
+                    e.currentTarget.src = "/placeholder.svg"
+                  }}
                 />
                 {/* Orange overlay on hover */}
                 <div className="absolute inset-0 bg-gradient-to-t from-orange-500/30 to-amber-500/10 opacity-0 hover:opacity-100 transition-opacity duration-300"></div>
@@ -166,6 +174,9 @@ function Gallery({ images = [] }: GalleryProps) {
                     width={1200}
                     height={800}
                     className="object-contain max-h-[65vh] max-w-[80vw]"
+                    onError={(e) => {
+                      e.currentTarget.src = "/placeholder.svg"
+                    }}
                   />
                 </div>
 
@@ -235,6 +246,30 @@ function Gallery({ images = [] }: GalleryProps) {
   )
 }
 
+// Helper function to render feature lists
+function FeatureList({ title, content }: { title: string; content: string }) {
+  if (!content || content.trim() === "") {
+    return null
+  }
+
+  const items = content.split("\n").filter((item) => item.trim() !== "")
+
+  if (items.length === 0) {
+    return null
+  }
+
+  return (
+    <div className="space-y-3 sm:space-y-4">
+      <h2 className="text-lg sm:text-xl font-semibold text-white">{title}:</h2>
+      <ul className="list-disc pl-6 space-y-1 sm:space-y-2 text-gray-400 text-sm sm:text-base">
+        {items.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export default function PhotoboothsVentesPageContent({ product }: VideoPageContentProps) {
   const [contactMessage, setContactMessage] = useState("")
   const [isMobile, setIsMobile] = useState(false)
@@ -291,6 +326,9 @@ export default function PhotoboothsVentesPageContent({ product }: VideoPageConte
                 width={600}
                 height={400}
                 className="w-full h-auto rounded-lg transition-transform transform hover:scale-105 cursor-pointer"
+                onError={(e) => {
+                  e.currentTarget.src = "/placeholder.svg"
+                }}
               />
             </motion.div>
           </div>
@@ -311,47 +349,26 @@ export default function PhotoboothsVentesPageContent({ product }: VideoPageConte
               </div>
 
               {/* Product Price */}
-              <p className="text-xl sm:text-2xl font-semibold bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">
-                {product.content.price}
-              </p>
+              {product.content.price && (
+                <p className="text-xl sm:text-2xl font-semibold bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">
+                  {product.content.price}
+                </p>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{product.title}</h1>
 
             {/* Product Description */}
-            <div className="text-base sm:text-lg text-gray-300">
-              <p>{product.content.overview}</p>
-            </div>
+            {product.content.overview && (
+              <div className="text-base sm:text-lg text-gray-300">
+                <p>{product.content.overview}</p>
+              </div>
+            )}
 
-            {/* Features Section */}
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-lg sm:text-xl font-semibold text-white">Caractéristiques:</h2>
-              <ul className="list-disc pl-6 space-y-1 sm:space-y-2 text-gray-400 text-sm sm:text-base">
-                {product.content.dimensions.split("\n").map((dim, index) => (
-                  <li key={index}>{dim}</li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Software Features Section */}
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-lg sm:text-xl font-semibold text-white">Logiciel & Fonctionnalités:</h2>
-              <ul className="list-disc pl-6 space-y-1 sm:space-y-2 text-gray-400 text-sm sm:text-base">
-                {product.content.softwareFeatures.split("\n").map((feature, index) => (
-                  <li key={index}>{feature}</li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Additional Features Section */}
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-lg sm:text-xl font-semibold text-white">Autres Caractéristiques:</h2>
-              <ul className="list-disc pl-6 space-y-1 sm:space-y-2 text-gray-400 text-sm sm:text-base">
-                {product.content.additionalFeatures.split("\n").map((feature, index) => (
-                  <li key={index}>{feature}</li>
-                ))}
-              </ul>
-            </div>
+            {/* Features Sections - Only render if content exists */}
+            <FeatureList title="Caractéristiques" content={product.content.dimensions} />
+            <FeatureList title="Logiciel & Fonctionnalités" content={product.content.softwareFeatures} />
+            <FeatureList title="Autres Caractéristiques" content={product.content.additionalFeatures} />
 
             {/* Contact Button */}
             <Link href="/Contact">
@@ -377,11 +394,12 @@ export default function PhotoboothsVentesPageContent({ product }: VideoPageConte
           </div>
         </div>
 
-        {/* Gallery Section */}
-        <div className="mt-10 sm:mt-16">
-          {/* <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4 sm:mb-8">Galerie</h2> */}
-          <Gallery images={product.galleryImages || []} />
-        </div>
+        {/* Gallery Section - Only render if images exist */}
+        {product.galleryImages && product.galleryImages.length > 0 && (
+          <div className="mt-10 sm:mt-16">
+            <Gallery images={product.galleryImages} />
+          </div>
+        )}
       </div>
     </div>
   )

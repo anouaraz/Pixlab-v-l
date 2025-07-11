@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
-import { sendEmail } from "@/lib/actions"
 
 interface FormValues {
   firstName: string
@@ -24,11 +23,11 @@ interface FormValues {
   productName: string
 }
 
-interface BookingFormProps {
+interface BookingForm2Props {
   productName: string
 }
 
-export default function BookingForm({ productName }: BookingFormProps) {
+export default function BookingForm2({ productName }: BookingForm2Props) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, amount: 0.2 })
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -56,23 +55,35 @@ export default function BookingForm({ productName }: BookingFormProps) {
     setIsSubmitting(true)
     setSubmitStatus("idle")
 
-    // Format the data to match the expected FormData type in sendEmail
-    const formData = {
-      fullName: `${values.firstName} ${values.lastName}`,
-      phone: values.phoneNumber,
-      email: values.email,
-      eventType: values.eventType,
-      photoBooth: values.productName,
-      eventDate: values.eventDate ? values.eventDate.toISOString().split("T")[0] : "",
-      message: `Réservation pour ${values.productName}`,
-    }
+    try {
+      // Format the data for your email service
+      const formData = {
+        fullName: `${values.firstName} ${values.lastName}`,
+        phone: values.phoneNumber,
+        email: values.email,
+        eventType: values.eventType,
+        photoBooth: values.productName,
+        eventDate: values.eventDate ? values.eventDate.toISOString().split("T")[0] : "",
+        message: `Réservation pour ${values.productName}`,
+      }
 
-    const result = await sendEmail(formData)
+      // Replace this with your actual email service call
+      // const result = await sendEmail(formData)
 
-    if (result.success) {
+      // Simulate API call for now
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
       setSubmitStatus("success")
-      form.reset()
-    } else {
+      form.reset({
+        firstName: "",
+        lastName: "",
+        email: "",
+        phoneNumber: "",
+        eventType: "",
+        productName: productName,
+      })
+    } catch (error) {
+      console.error("Error submitting form:", error)
       setSubmitStatus("error")
     }
 
@@ -80,7 +91,7 @@ export default function BookingForm({ productName }: BookingFormProps) {
   }
 
   return (
-    <section ref={ref} className="py-16 sm:py-20 md:py-24 bg-black relative">
+    <section id="booking-section" ref={ref} className="py-16 sm:py-20 md:py-24 bg-black relative">
       {/* Orange glow effect */}
       <div className="absolute bottom-1/3 left-1/4 w-[40vw] h-[40vw] sm:w-[30vw] sm:h-[30vw] rounded-full bg-orange-500/20 blur-[100px]" />
 

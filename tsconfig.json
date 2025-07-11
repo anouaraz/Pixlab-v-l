@@ -22,6 +22,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "server.js", "components/Admin/UploadImageComponent.tsx", "app/(admin)/admin/products/create/page.jsx"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "server.js", "components/Admin/UploadImageComponent.tsx", "app/(admin)/admin/location/create/page.jsx"],
   "exclude": ["node_modules"]
 }

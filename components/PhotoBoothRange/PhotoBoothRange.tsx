@@ -1,9 +1,9 @@
 "use client"
-import { photoBooths } from "@/constant/photoBooths"
 import Image from "next/image"
 import Link from "next/link"
 import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence, useInView } from "framer-motion"
+import axios from "axios"
 import {
   Camera,
   Sparkles,
@@ -19,8 +19,26 @@ import {
   ArrowRight,
   CreditCard,
   Eye,
+  Loader2,
 } from "lucide-react"
 import DevisOverlay from "@/components/Devis/devis-overlay"
+
+// Define the PhotoBooth interface based on your API response
+interface PhotoBooth {
+  id: string
+  name: string
+  description: string
+  image_url: string
+  video_url?: string
+  type: string
+  package_price: string
+  includes_list?: string
+  features_list?: string
+  gallery_images?: string
+  slug: string
+  created_at: string
+  updated_at?: string
+}
 
 const categories = [
   { name: "All", icon: <Sparkles className="w-4 h-4" /> },
@@ -38,9 +56,38 @@ export default function PhotoBoothRange() {
   const [hoveredBooth, setHoveredBooth] = useState<string | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [showDevisOverlay, setShowDevisOverlay] = useState(false)
+  const [photoBooths, setPhotoBooths] = useState<PhotoBooth[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const headerRef = useRef(null)
   const isHeaderInView = useInView(headerRef, { once: true })
   const featuredBoothRef = useRef<HTMLDivElement>(null)
+
+  // Fetch data from API
+  useEffect(() => {
+    const fetchPhotoBooths = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+
+        // Replace with your actual API endpoint
+        const response = await axios.get("http://localhost/devproject/nexjsphpmysql/api3/")
+
+        if (Array.isArray(response.data)) {
+          setPhotoBooths(response.data)
+        } else {
+          setError("Invalid data format received from server")
+        }
+      } catch (err) {
+        console.error("Error fetching photo booths:", err)
+        setError("Failed to load photo booths. Please try again later.")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchPhotoBooths()
+  }, [])
 
   useEffect(() => {
     setIsLoaded(true)
@@ -99,6 +146,49 @@ export default function PhotoBoothRange() {
         duration: 0.8,
       },
     },
+  }
+
+  // Loading state
+  if (loading) {
+    return (
+      <section className="py-12 pt-[20vh] bg-gradient-to-b from-black via-black to-[#0a0010] text-white w-full mx-auto relative overflow-hidden min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
+            className="mb-4"
+          >
+            <Loader2 className="w-12 h-12 text-orange-500 mx-auto" />
+          </motion.div>
+          <h2 className="text-2xl font-bold text-white mb-2">Chargement des bornes...</h2>
+          <p className="text-gray-400">Veuillez patienter</p>
+        </div>
+      </section>
+    )
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <section className="py-12 pt-[20vh] bg-gradient-to-b from-black via-black to-[#0a0010] text-white w-full mx-auto relative overflow-hidden min-h-screen flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto px-4">
+          <div className="mb-6">
+            <Search className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-4">Erreur de chargement</h2>
+          <p className="text-gray-400 mb-6">{error}</p>
+          <motion.button
+            className="bg-gradient-to-r from-amber-500 to-orange-600 text-white py-3 px-6 rounded-full hover:from-amber-500 hover:to-orange-600 transition duration-300 flex items-center gap-2 mx-auto"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => window.location.reload()}
+          >
+            <span>Réessayer</span>
+            <ArrowRight className="w-4 h-4" />
+          </motion.button>
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -169,17 +259,9 @@ export default function PhotoBoothRange() {
         <motion.div
           ref={headerRef}
           className="relative mb-16 text-center"
-          initial="hidden"
-          animate={isHeaderInView ? "visible" : "hidden"}
-          variants={{
-            hidden: { opacity: 0 },
-            visible: {
-              opacity: 1,
-              transition: {
-                staggerChildren: 0.2,
-              },
-            },
-          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8 }}
         >
           <motion.div
             className="absolute -top-12 left-1/2 transform -translate-x-1/2"
@@ -195,7 +277,12 @@ export default function PhotoBoothRange() {
             <Sparkles className="w-16 h-16 text-orange-500 opacity-50" />
           </motion.div>
 
-          <motion.div variants={titleVariants} className="relative inline-block">
+          <motion.div
+            className="relative inline-block"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.8 }}
+          >
             <motion.span
               className="absolute -inset-1 rounded-lg blur-xl bg-gradient-to-r from-amber-600/20 to-amber-600/20"
               animate={{
@@ -213,11 +300,10 @@ export default function PhotoBoothRange() {
           </motion.div>
 
           <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 20 },
-              visible: { opacity: 1, y: 0 },
-            }}
             className="mt-6"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4, duration: 0.6 }}
           >
             <h3 className="text-2xl md:text-3xl font-light tracking-wide mb-4 bg-gradient-to-r from-gray-100 to-gray-300 bg-clip-text text-transparent">
               PLONGEZ DANS L&apos;EXPÉRIENCE UNIQUE DE NOS BORNES
@@ -225,10 +311,9 @@ export default function PhotoBoothRange() {
           </motion.div>
 
           <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 20 },
-              visible: { opacity: 1, y: 0, transition: { delay: 0.4 } },
-            }}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6, duration: 0.6 }}
           >
             <p className="text-base font-medium mb-8 text-gray-400 max-w-2xl mx-auto">
               Laisse-nous t&apos;aider à amuser tes invités et capturer ton événement d&apos;une manière spéciale avec
@@ -238,6 +323,9 @@ export default function PhotoBoothRange() {
 
           <motion.button
             className="group relative overflow-hidden rounded-full bg-gradient-to-r from-amber-500 to-orange-600 px-8 py-3 text-white shadow-lg transition-all duration-300 hover:shadow-orange-500/25"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8, duration: 0.6 }}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => {
@@ -364,9 +452,9 @@ export default function PhotoBoothRange() {
                     onHoverStart={() => setHoveredBooth(filteredBooths[0].id)}
                     onHoverEnd={() => setHoveredBooth(null)}
                   >
-                    <Link href={`/nos-bornes/${filteredBooths[0].id}`} className="block">
+                    <Link href={`/nos-bornes/${filteredBooths[0].slug || filteredBooths[0].id}`} className="block">
                       <Image
-                        src={filteredBooths[0].imageUrl || "/placeholder.svg"}
+                        src={filteredBooths[0].image_url || "/placeholder.svg"}
                         alt={filteredBooths[0].name}
                         fill
                         className="object-cover transition-transform duration-700 group-hover:scale-110"
@@ -390,7 +478,7 @@ export default function PhotoBoothRange() {
                         <p className="text-gray-300 mb-4 line-clamp-2">{filteredBooths[0].description}</p>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-xl font-bold text-orange-400">{filteredBooths[0].packagePrice}</span>
+                          <span className="text-xl font-bold text-orange-400">{filteredBooths[0].package_price}</span>
                           <motion.span
                             className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white py-2 px-4 rounded-full hover:bg-white/20 transition duration-300"
                             whileHover={{ scale: 1.05 }}
@@ -445,7 +533,7 @@ export default function PhotoBoothRange() {
                         </div>
                         <div>
                           <h4 className="text-sm font-medium text-gray-300">Prix</h4>
-                          <p className="text-white font-semibold">{filteredBooths[0].packagePrice}</p>
+                          <p className="text-white font-semibold">{filteredBooths[0].package_price}</p>
                         </div>
                       </div>
                     </motion.div>
@@ -474,7 +562,7 @@ export default function PhotoBoothRange() {
                         />
                       </motion.button>
 
-                      <Link href={`/nos-bornes/${filteredBooths[0].id}`}>
+                      <Link href={`/nos-bornes/${filteredBooths[0].slug || filteredBooths[0].id}`}>
                         <motion.button
                           className="rounded-full bg-white/10 backdrop-blur-sm px-6 py-3 text-white flex items-center gap-2 hover:bg-white/20 transition-all duration-300"
                           whileHover={{ scale: 1.05 }}
@@ -532,14 +620,14 @@ export default function PhotoBoothRange() {
                       onHoverStart={() => setHoveredBooth(booth.id)}
                       onHoverEnd={() => setHoveredBooth(null)}
                     >
-                      <Link href={`/nos-bornes/${booth.id}`} className="block">
+                      <Link href={`/nos-bornes/${booth.slug || booth.id}`} className="block">
                         <motion.div
                           className="relative aspect-[4/3] overflow-hidden rounded-xl group cursor-pointer"
                           whileHover={{ scale: 1.02 }}
                           transition={{ duration: 0.3 }}
                         >
                           <Image
-                            src={booth.imageUrl || "/placeholder.svg"}
+                            src={booth.image_url || "/placeholder.svg"}
                             alt={booth.name}
                             fill
                             className="object-cover transition-transform duration-700 group-hover:scale-110"
@@ -599,7 +687,7 @@ export default function PhotoBoothRange() {
                                   <p className="text-sm text-gray-300 mb-4 text-center line-clamp-3">
                                     {booth.description}
                                   </p>
-                                  <p className="text-lg font-semibold text-orange-400 mb-4">{booth.packagePrice}</p>
+                                  <p className="text-lg font-semibold text-orange-400 mb-4">{booth.package_price}</p>
                                   <motion.span
                                     className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white py-2 px-4 rounded-full hover:from-amber-500 hover:to-orange-600 transition duration-300"
                                     whileHover={{ scale: 1.05 }}
@@ -656,7 +744,7 @@ export default function PhotoBoothRange() {
         </AnimatePresence>
 
         {/* Empty state with animation */}
-        {filteredBooths.length === 0 && (
+        {filteredBooths.length === 0 && !loading && (
           <motion.div
             className="flex flex-col items-center justify-center py-20 bg-gray-900/30 backdrop-blur-sm rounded-2xl"
             initial={{ opacity: 0 }}
